@@ -42,7 +42,24 @@ describe('ContactsClientService', () => {
   });
 
   describe('addLabel', () => {
-    it('POSTs to /api/v1/contacts/:id/labels with body { labels: [<label>] }', async () => {
+    it('keeps existing labels and appends the new one (CRM replaces the set)', async () => {
+      crm.get.mockResolvedValueOnce({
+        id: 'abc',
+        labels: [{ name: 'lead', color: '#222' }],
+      });
+      crm.post.mockResolvedValueOnce({});
+
+      await service.addLabel('abc', 'vip');
+
+      expect(crm.post).toHaveBeenCalledWith(
+        '/api/v1/contacts/abc/labels',
+        { labels: ['lead', 'vip'] },
+        undefined,
+      );
+    });
+
+    it('does not duplicate a label the contact already has', async () => {
+      crm.get.mockResolvedValueOnce({ id: 'abc', labels: [{ name: 'vip' }] });
       crm.post.mockResolvedValueOnce({});
 
       await service.addLabel('abc', 'vip');

@@ -125,9 +125,18 @@ export class ContactsClientService {
     label: string,
     opts?: RequestOptions,
   ): Promise<void> {
+    // POST /contacts/:id/labels REPLACES the contact's label set on the CRM
+    // (LabelConcern#create → update_labels). Posting only [label] wiped every
+    // other label. Read-modify-write, like removeLabel: keep the current
+    // names (serialized as { name, color }) and append the new one.
+    const current = await this.findById(id, { ...opts, noCache: true });
+    const names = (current?.labels ?? [])
+      .map((lbl: LabelDto) => lbl.name ?? lbl.title)
+      .filter((name): name is string => Boolean(name && name.length > 0));
+    if (!names.includes(label)) names.push(label);
     await this.crm.post<unknown>(
       `/api/v1/contacts/${id}/labels`,
-      { labels: [label] },
+      { labels: names },
       opts,
     );
   }
